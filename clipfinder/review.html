@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} - Clip Finder</title>
+<style>
+:root {
+  --bg:#111214; --panel:#18191c; --raised:#1f2024; --lane:#0b0c0d; --line:#27292e; --line-2:#34363c;
+  --fg:#e4e4e7; --fg-2:#a1a3aa; --muted:#6c6f77;
+  --accent:#ff8a2a; --accent-dim:rgba(255,138,42,.14); --on-accent:#1b0f04;
+  --btn:#26282d; --btn-hover:#2f3137;
+  --wave:#8a909b; --speech:#2e3036;
+  --yes:#46a758; --no:#e5484d; --maybe:#d6a531; --fill:#666a73; --on-vote:#101113;
+  --sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  --r:4px; color-scheme:dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg:#e9ebee; --panel:#f5f6f8; --raised:#ffffff; --lane:#e1e4e8; --line:#d6d9de; --line-2:#c5c9cf;
+  --fg:#18191c; --fg-2:#4b4e55; --muted:#7b7f87;
+  --accent:#d96400; --accent-dim:rgba(217,100,0,.12); --on-accent:#fff;
+  --btn:#eef0f3; --btn-hover:#e3e6ea; --wave:#6d737e; --speech:#cdd1d7;
+  --yes:#2f8a41; --no:#cf2c32; --maybe:#a87b00; --fill:#8a8e96; --on-vote:#fff; color-scheme:light; } }
+:root[data-theme="light"] {
+  --bg:#e9ebee; --panel:#f5f6f8; --raised:#ffffff; --lane:#e1e4e8; --line:#d6d9de; --line-2:#c5c9cf;
+  --fg:#18191c; --fg-2:#4b4e55; --muted:#7b7f87;
+  --accent:#d96400; --accent-dim:rgba(217,100,0,.12); --on-accent:#fff;
+  --btn:#eef0f3; --btn-hover:#e3e6ea; --wave:#6d737e; --speech:#cdd1d7;
+  --yes:#2f8a41; --no:#cf2c32; --maybe:#a87b00; --fill:#8a8e96; --on-vote:#fff; color-scheme:light; }
+
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font:13px/1.45 var(--sans); margin:0; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+::selection { background:var(--accent-dim); }
+:focus-visible { outline:1px solid var(--accent); outline-offset:1px; }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--line-2); border:2px solid var(--bg); border-radius:6px; }
+
+/* controls */
+button { font:500 12px/1 var(--sans); height:24px; padding:0 9px; border:1px solid var(--line-2); background:var(--btn); color:var(--fg);
+  border-radius:var(--r); cursor:pointer; white-space:nowrap; }
+button:hover { background:var(--btn-hover); border-color:var(--muted); }
+button:active { transform:translateY(1px); }
+button.ic { width:28px; padding:0; font-size:11px; }
+button.on { border-color:var(--accent); color:var(--fg); }
+input, textarea { font:12px var(--sans); height:24px; border:1px solid var(--line-2); background:var(--lane); color:var(--fg); border-radius:var(--r); padding:0 7px; }
+textarea { height:auto; width:100%; padding:5px 7px; resize:vertical; display:block; }
+input::placeholder, textarea::placeholder { color:var(--muted); }
+kbd { font:10.5px var(--mono); border:1px solid var(--line-2); border-bottom-width:2px; border-radius:3px; padding:0 4px; background:var(--btn); color:var(--fg-2); margin-left:4px; }
+.lbl { font:700 9.5px/1 var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+
+/* top bar */
+header { position:sticky; top:0; z-index:5; height:44px; display:flex; align-items:center; gap:14px; padding:0 14px;
+  background:var(--panel); border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:8px; font:700 11px/1 var(--sans); letter-spacing:.12em; color:var(--fg-2); text-transform:uppercase; text-decoration:none;
+  padding-right:14px; border-right:1px solid var(--line); height:100%; }
+.brand .mark { width:10px; height:10px; background:var(--accent); border-radius:1px; }
+.daynavs { display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 auto; }
+h1 { font:600 13px/1 var(--sans); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dayarrows { display:inline-flex; gap:3px; flex:none; }
+.daynav { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; padding-bottom:2px; font:16px/1 var(--sans);
+  text-decoration:none; color:var(--fg-2); border:1px solid var(--line-2); border-radius:var(--r); background:var(--btn); cursor:pointer; }
+.daynav:hover { color:var(--fg); background:var(--btn-hover); }
+.daynav.off { opacity:.35; pointer-events:none; }
+#total { display:flex; height:28px; border:1px solid var(--line); border-radius:var(--r); background:var(--lane); overflow:hidden; }
+.ro { display:flex; flex-direction:column; justify-content:center; padding:0 10px; }
+.ro + .ro { border-left:1px solid var(--line); }
+.ro i { font:600 8.5px/1 var(--sans); font-style:normal; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
+.ro b { font:500 12px/1.2 var(--mono); color:var(--accent); font-variant-numeric:tabular-nums; }
+#saved { font:11px var(--mono); color:var(--muted); }
+#saved.err { color:var(--no); font-weight:600; }
+
+/* workspace */
+.wrap { display:grid; grid-template-columns:minmax(0, 1fr) 340px; gap:12px; padding:12px; }
+@media (max-width:900px) { .wrap { grid-template-columns:1fr; } }
+main { min-width:0; display:flex; flex-direction:column; gap:12px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+video { width:100%; aspect-ratio:16/9; background:#000; display:block; }
+.prog { position:relative; height:3px; background:var(--lane); border-top:1px solid var(--line); }
+.prog .fill { position:absolute; top:0; bottom:0; left:0; background:var(--accent); }
+.phead { display:flex; justify-content:space-between; align-items:center; gap:8px; height:26px; padding:0 10px; border-bottom:1px solid var(--line);
+  font:700 10px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.phead > span:last-child { font:500 10.5px var(--mono); letter-spacing:0; text-transform:none; color:var(--fg-2); font-variant-numeric:tabular-nums; }
+
+/* the current clip: its left bar shows the vote */
+.clipbox { --kc:var(--fill); position:relative; padding:10px 10px 10px 13px; display:flex; flex-direction:column; gap:8px; }
+.clipbox::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--kc); }
+.clipbox[data-v="yes"] { --kc:var(--yes); } .clipbox[data-v="no"] { --kc:var(--no); } .clipbox[data-v="maybe"] { --kc:var(--maybe); }
+.head { display:flex; align-items:center; gap:8px; min-height:22px; }
+.lab { font:600 12px/18px var(--mono); padding:0 6px; border-radius:3px; background:var(--lane); border:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.ttl { flex:1 1 auto; min-width:0; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tc { font:11px var(--mono); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.len { font:500 12px var(--mono); color:var(--fg-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sigs { display:flex; flex-wrap:wrap; gap:4px; } .sigs:empty { display:none; }
+.sigs span { font:600 9.5px/16px var(--sans); letter-spacing:.06em; text-transform:uppercase; border-radius:3px; padding:0 5px; color:var(--fg-2); background:var(--lane); border:1px solid var(--line); }
+.hookrow { display:flex; gap:8px; align-items:center; }
+.hookrow input { flex:1; min-width:0; font-size:13px; font-weight:600; }
+.summary { margin:0; }
+.why { margin:0; font-size:12px; color:var(--fg-2); } .why:empty { display:none; }
+.shape { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:12px; color:var(--fg-2); }
+.shape:empty { display:none; }
+.shape b { font:700 9.5px/16px var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+
+/* toolbars: related buttons in groups with a 1px divider between groups */
+.bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.grp { display:inline-flex; align-items:center; gap:3px; }
+.grp + .grp { padding-left:6px; border-left:1px solid var(--line); }
+.grp .lbl { margin:0 3px 0 1px; }
+/* vote buttons: always in their own colour; the chosen one is tinted with a glowing border */
+button.yes { --vc:var(--yes); } button.maybe { --vc:var(--maybe); } button.no { --vc:var(--no); }
+button:is(.yes, .maybe, .no) { color:var(--vc); border-color:color-mix(in srgb, var(--vc) 45%, transparent); }
+button:is(.yes, .maybe, .no):hover { color:var(--vc); border-color:var(--vc); }
+button:is(.yes, .maybe, .no).on { color:var(--fg); border-color:var(--vc); background:color-mix(in srgb, var(--vc) 24%, transparent); box-shadow:0 0 8px var(--vc); }
+button.on kbd { background:transparent; border-color:currentColor; color:inherit; }
+
+/* "use for" tags: toggles with a small square indicator, like a channel switch */
+.tags { display:flex; flex-wrap:wrap; gap:4px; align-items:center; border-radius:var(--r); }
+.tags .lbl { margin-right:4px; }
+#tagchips { display:contents; }
+.tag { display:inline-flex; align-items:center; gap:6px; color:var(--fg-2); }
+.tag::before { content:""; width:8px; height:8px; border:1px solid var(--muted); border-radius:1px; }
+.tag.on { color:var(--fg); border-color:var(--accent); }
+.tag.on::before { background:var(--accent); border-color:var(--accent); box-shadow:0 0 6px var(--accent); }
+.tagadd { border-style:dashed; background:transparent; color:var(--fg-2); }
+
+/* cutting: the timeline is an audio lane */
+.cutin { padding:10px; display:flex; flex-direction:column; gap:6px; }
+.tlrow { display:flex; gap:6px; align-items:stretch; }
+#tlplay { width:28px; height:auto; padding:0; font-size:12px; flex:none; }
+.tl { flex:1; min-width:0; position:relative; height:76px; border:1px solid var(--line); border-radius:3px; background:var(--lane); cursor:crosshair; touch-action:none; overflow:hidden; }
+.tl canvas { width:100%; height:100%; display:block; }
+.tl.edge { cursor:ew-resize; } .tl.incut { cursor:pointer; }
+.tlhead { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--accent); box-shadow:0 0 6px var(--accent); pointer-events:none; }
+.tlbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:34px; }
+#tlzoom { font:10.5px var(--mono); color:var(--muted); font-variant-numeric:tabular-nums; }
+.tlbar .sp { flex:1; }
+.words { font-size:15px; line-height:1.85; user-select:none; background:var(--lane); border:1px solid var(--line); border-radius:3px; padding:8px 10px; }
+.words span { cursor:pointer; border-radius:3px; padding:1px 2px; }
+.words span:hover { background:var(--btn-hover); }
+.words span.cut { text-decoration:line-through; text-decoration-color:var(--no); opacity:.4; }
+.words span.anchor { outline:1px solid var(--accent); }
+.words span.pending { background:var(--accent-dim); }
+.words span.now { background:var(--accent); color:var(--on-accent); }
+.words span.fixed { box-shadow:inset 0 -2px 0 var(--accent); }
+.words span.dropped { opacity:.35; text-decoration:line-through dotted; }
+.words.editing span { cursor:text; }
+.words input.wordedit { font:inherit; height:auto; color:var(--fg); background:var(--panel); border:1px solid var(--accent); border-radius:3px; padding:0 3px; }
+
+/* clip list */
+aside { position:sticky; top:56px; align-self:start; display:flex; flex-direction:column; max-height:calc(100vh - 68px); }
+.filters { display:flex; flex-wrap:wrap; gap:3px; padding:8px 10px 0; }
+#tagfilters { padding-bottom:8px; border-bottom:1px solid var(--line); }
+.filters:empty { display:none; }
+.filters button { height:22px; padding:0 7px; font-size:11px; color:var(--fg-2); }
+.filters button.on { color:var(--fg); }
+.list { overflow:auto; min-height:0; }
+.row { --kc:transparent; position:relative; display:flex; gap:8px; align-items:baseline; padding:5px 10px 5px 13px; cursor:pointer; font-size:12px; border-bottom:1px solid var(--line); }
+.row::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--kc); }
+.row.v-yes { --kc:var(--yes); } .row.v-no { --kc:var(--no); } .row.v-maybe { --kc:var(--maybe); }
+.row:hover { background:var(--raised); }
+.row.current { background:var(--raised); box-shadow:inset 0 0 0 1px var(--accent); }
+.row .dot { display:none; }
+.row .rid { font:600 11px var(--mono); color:var(--fg); flex:none; min-width:3.2em; }
+.row .t { font:11px var(--mono); color:var(--muted); flex:none; font-variant-numeric:tabular-nums; }
+.row .ttl { font-weight:400; color:var(--fg-2); }
+.row.current .ttl { color:var(--fg); }
+.row .rtags { font:10.5px var(--mono); color:var(--muted); flex:none; }
+
+/* tooltips: shown after a short hover on anything with a title */
+#tip { position:fixed; z-index:50; max-width:300px; padding:6px 9px; border:1px solid var(--line-2); border-radius:var(--r);
+  background:var(--panel); color:var(--fg); font:12px/1.45 var(--sans); box-shadow:0 6px 18px rgba(0,0,0,.35); pointer-events:none; }
+#tip[hidden] { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/" title="All recordings"><span class="mark"></span>Clip Finder</a>
+  <div class="daynavs"><span class="dayarrows"><a class="daynav" id="dayprev" title="Previous recording (Alt+←)">‹</a><a class="daynav" id="daynext" title="Next recording (Alt+→)">›</a></span><h1>{{TITLE}}</h1></div>
+  <span id="saved"></span>
+  <span id="total"><span class="ro"><i>Yes</i><b id="nyes"></b></span><span class="ro"><i>Maybe</i><b id="nmaybe"></b></span><span class="ro"><i>No</i><b id="nno"></b></span><span class="ro"><i>Left</i><b id="nleft"></b></span></span>
+</header>
+<div class="wrap">
+  <main>
+    <section class="panel">
+      <video id="vid" preload="auto" controls playsinline src="preview.mp4"></video>
+      <div class="prog"><div class="fill" id="fill"></div></div>
+    </section>
+    <section class="panel clipbox" id="clipbox">
+      <div class="head"><span class="lab" id="cid"></span><span class="ttl" id="ctitle"></span><span class="tc" id="ctime"></span><span class="len" id="clen"></span></div>
+      <div class="sigs" id="csig"></div>
+      <label class="hookrow"><span class="lbl">Title</span><input id="chook" maxlength="80" placeholder="No title" title="The title on the vertical export, exactly as typed. Put *stars* round words to make them orange. Leave it empty for no title."></label>
+      <p class="summary" id="csummary"></p>
+      <div class="shape" id="cshape"></div>
+      <p class="why" id="cwhy"></p>
+      <div class="bar">
+        <span class="grp"><button class="yes" id="byes" title="Yes (Y)">Yes<kbd>Y</kbd></button><button class="maybe" id="bmaybe" title="Maybe (M)">Maybe<kbd>M</kbd></button><button class="no" id="bno" title="No (N)">No<kbd>N</kbd></button></span>
+        <span class="grp"><button id="bprev" title="Previous clip (←)">‹ Prev</button><button id="bnext" title="Next clip (→)">Next ›</button><button id="breplay" title="Play the clip from its start (R)">Replay<kbd>R</kbd></button></span>
+        <span class="grp" title="Move the clip's start earlier or later"><span class="lbl">In</span><button data-n="in:-2">−2s</button><button data-n="in:-0.5">−½</button><button data-n="in:0.5">+½</button><button data-n="in:2">+2s</button></span>
+        <span class="grp" title="Move the clip's end earlier or later"><span class="lbl">Out</span><button data-n="out:-2">−2s</button><button data-n="out:-0.5">−½</button><button data-n="out:0.5">+½</button><button data-n="out:2">+2s</button></span>
+        <span class="grp"><button id="breset" title="Put the start and end back where they were">Reset</button></span>
+      </div>
+      <div class="tags"><span class="lbl">Use for</span><span id="tagchips"></span><button id="addtag" class="tagadd" title="Add your own tag (shared by all recordings)">+ Tag</button></div>
+      <textarea id="cnote" rows="2" placeholder="Note"></textarea>
+    </section>
+    <section class="panel">
+      <div class="phead"><span>Cut</span><span id="cutsum"></span></div>
+      <div class="cutin">
+        <div class="tlrow"><button id="tlplay" title="Play / pause the clip as it will be cut. Space pauses / resumes.">▶</button>
+          <div class="tl" id="tl" title="Drag across to cut a stretch. Drag a cut's edge to adjust it, click a cut to put it back, click anywhere else to play from there. Scroll to zoom, Shift+scroll to move along."><canvas id="tlc"></canvas><div class="tlhead" id="tlhead"></div></div></div>
+        <div class="tlbar"><span class="grp"><button id="bzoomout" class="ic" title="Zoom out">−</button><button id="bzoomin" class="ic" title="Zoom in around the playhead">+</button><button id="bzoomfit" title="Show the whole clip">Fit</button></span>
+          <span id="tlzoom"></span><span class="sp"></span>
+          <span class="grp"><button id="bcapedit" title="Fix the caption words: click a word and retype it. Enter saves, Tab saves and moves on, Esc cancels. Empty hides it from the captions (the audio stays).">Fix caption words</button><button id="bclearcuts" title="Remove every cut on this clip">Clear cuts</button></span></div>
+        <div class="words" id="cwords"></div>
+      </div>
+    </section>
+  </main>
+  <aside class="panel">
+    <div class="phead"><span>Clips</span><span id="nclips"></span></div>
+    <div class="filters">
+      <button data-f="all" class="on">All</button><button data-f="todo">Not voted</button>
+      <button data-f="yes">Yes</button><button data-f="maybe">Maybe</button><button data-f="no">No</button>
+    </div>
+    <div class="filters" id="tagfilters"></div>
+    <div class="list" id="list"></div>
+  </aside>
+</div>
+<div id="tip" hidden></div>
+<script>
+const CLIPS = {{DATA}};
+const SET = location.pathname.split("/").slice(-2)[0];
+const vid = document.getElementById("vid");
+let votes = {}, cur = 0, filter = "all", stopAt = null;
+const $ = id => document.getElementById(id);
+const fmt = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60 % 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const v = c => votes[c.id] || {};
+const range = c => [c.start + (v(c).din || 0), c.end + (v(c).dout || 0)];
+
+function save() {
+  const stamp = Date.now();
+  try { localStorage.setItem("clips:" + SET, JSON.stringify({ t: stamp, votes })); } catch (e) {}
+  clearTimeout(save.t);
+  save.t = setTimeout(async () => {
+    try {
+      const r = await fetch(`/api/votes?set=${SET}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: stamp, votes }) });
+      $("saved").textContent = r.ok ? "Saved" : "Not saved"; $("saved").className = r.ok ? "" : "err";
+    } catch (e) { $("saved").textContent = "Server stopped: votes kept in this browser"; $("saved").className = "err"; }
+  }, 400);
+}
+function playClip() {
+  const [s, e] = range(CLIPS[cur]);
+  vid.currentTime = Math.max(0, s); stopAt = e; vid.play().catch(() => {});
+}
+if (CLIPS.length) setInterval(() => {
+  const c = CLIPS[cur], [s, e] = range(c), t = vid.currentTime;
+  $("fill").style.width = `${Math.min(100, Math.max(0, (t - s) / (e - s) * 100))}%`;
+  if (view && !vid.paused && !drag) {                  // zoomed in: keep the playhead in sight while it plays
+    const [a, b] = viewRange();
+    if (t > b || t < a - 0.5) { const w = b - a; setView(t - w * 0.1, t + w * 0.9); }
+  }
+  const [va, vb] = viewRange();
+  $("tlhead").style.display = t < va || t > vb ? "none" : "";
+  $("tlhead").style.left = `${(t - va) / (vb - va) * 100}%`;
+  const skip = !vid.paused && cutsOf(c).find(([a, b]) => t >= a && t < b);   // play the clip as it will be cut
+  if (skip) vid.currentTime = skip[1];
+  if (stopAt !== null && t >= stopAt) { vid.pause(); stopAt = null; }
+  const now = document.querySelector("#cwords .now"), w = wordAt(t);
+  if (now !== w) { now && now.classList.remove("now"); w && w.classList.add("now"); }
+}, 50);
+
+/* ---------- cutting words out ---------- */
+let anchor = null, editing = false;
+const WORDS_TIP_CUT = "Click a word, then another, to cut everything between them. Click a cut word to put it back. Shift+click plays from a word, Esc cancels.";
+const WORDS_TIP_FIX = "Click a word and retype it. Enter saves, Tab saves and moves on, Esc cancels. Empty hides it from the captions (the audio stays). Underlined = fixed.";
+const capKey = w => w[1].toFixed(2);              // caption fixes are keyed by the word's start time
+const capsOf = c => v(c).captions || {};
+const cutsOf = c => v(c).cuts || [];
+const keptLength = c => { const [s, e] = range(c); return cutsOf(c).reduce((n, [a, b]) => n - Math.max(0, Math.min(b, e) - Math.max(a, s)), e - s); };
+const isCut = (c, w) => cutsOf(c).some(([a, b]) => w[1] >= a - 0.005 && w[2] <= b + 0.005);
+function wordAt(t) {
+  if (vid.paused) return null;
+  return [...document.querySelectorAll("#cwords span")].find(sp => t >= +sp.dataset.s && t < +sp.dataset.e) || null;
+}
+function drawWords() {
+  const c = CLIPS[cur], [s, e] = range(c), box = $("cwords");
+  box.innerHTML = "";
+  const ws = (c.words || []).filter(w => w[2] > s && w[1] < e);
+  if (!ws.length) box.textContent = c.said || "";
+  ws.forEach((w, i) => {
+    const sp = document.createElement("span");
+    const fix = capsOf(c)[capKey(w)];
+    sp.textContent = fix || w[0]; sp.dataset.s = w[1]; sp.dataset.e = w[2];
+    if (isCut(c, w)) sp.className = "cut";
+    if (fix !== undefined) { sp.classList.add(fix ? "fixed" : "dropped"); sp.title = fix ? `was: ${w[0]}` : "hidden from the captions"; }
+    if (anchor === i) sp.classList.add("anchor");
+    sp.onclick = ev => editing && !ev.shiftKey ? editWord(ws, i, sp) : clickWord(ws, i, ev);
+    sp.onmouseenter = () => { if (anchor === null) return; document.querySelectorAll("#cwords span").forEach((x, j) => x.classList.toggle("pending", j >= Math.min(anchor, i) && j <= Math.max(anchor, i))); };
+    box.appendChild(sp); box.appendChild(document.createTextNode(" "));
+  });
+  const n = cutsOf(c).length;
+  $("cutsum").textContent = n ? `${n} cut${n > 1 ? "s" : ""}: ${Math.round(range(c)[1] - range(c)[0])}s → ${Math.round(keptLength(c))}s` : "";
+  $("bclearcuts").style.display = n ? "" : "none";
+  drawTimeline();
+}
+function editWord(ws, i, sp) {
+  const c = CLIPS[cur], w = ws[i], k = capKey(w), inp = document.createElement("input");
+  inp.className = "wordedit"; inp.value = capsOf(c)[k] ?? w[0];
+  const fit = () => inp.size = Math.max(3, inp.value.length + 1);
+  fit(); sp.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return; done = true;
+    if (keep) {
+      const caps = { ...capsOf(c) }, val = inp.value.trim().replace(/\s+/g, " ");
+      if (val === w[0]) delete caps[k]; else caps[k] = val;
+      votes[c.id] = { ...v(c), captions: caps }; save();
+    }
+    drawWords();
+  };
+  inp.oninput = fit;
+  inp.onblur = () => finish(true);
+  inp.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === "Enter") { e.preventDefault(); finish(true); }
+    else if (e.key === "Escape") finish(false);
+    else if (e.key === "Tab") {
+      e.preventDefault(); finish(true);
+      const next = document.querySelectorAll("#cwords span")[i + (e.shiftKey ? -1 : 1)];
+      if (next) next.click();
+    }
+  };
+}
+function clickWord(ws, i, ev) {
+  const c = CLIPS[cur], w = ws[i], [s, e] = range(c);
+  if (ev.shiftKey) { vid.currentTime = w[1]; stopAt = e; vid.play().catch(() => {}); return; }
+  if (anchor === null && isCut(c, w)) {                     // put a cut back
+    votes[c.id] = { ...v(c), cuts: cutsOf(c).filter(([a, b]) => !(w[1] >= a - 0.005 && w[2] <= b + 0.005)) };
+    save(); show(cur, false); return;
+  }
+  if (anchor === null) { anchor = i; drawWords(); return; }
+  const a = ws[Math.min(anchor, i)][1], b = ws[Math.max(anchor, i)][2];
+  anchor = null;
+  // Merge with any cut it touches, so cuts never overlap.
+  let cuts = [...cutsOf(c), [a, b]].sort((x, y) => x[0] - y[0]), merged = [];
+  cuts.forEach(([x, y]) => { const last = merged[merged.length - 1]; if (last && x <= last[1] + 0.01) last[1] = Math.max(last[1], y); else merged.push([x, y]); });
+  votes[c.id] = { ...v(c), cuts: merged };
+  save(); show(cur, false);
+  vid.currentTime = Math.max(s, a - 2); stopAt = e; vid.play().catch(() => {});   // hear the join, then keep going
+}
+/* ---------- timeline: drag to cut anything, words or not ---------- */
+const tl = $("tl"), tlc = $("tlc");
+let drag = null;
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+/* Zoom: the timeline shows view = [from, to] inside the clip (null = the whole clip). Scroll over it to zoom
+   around the mouse; Shift+scroll (or a sideways trackpad swipe) moves along; the buttons zoom / fit. */
+let view = null;
+const MIN_VIEW = 3;                                  // seconds across the timeline at full zoom
+function viewRange() {
+  const [s, e] = range(CLIPS[cur]);
+  return view ? [Math.max(s, view[0]), Math.min(e, view[1])] : [s, e];
+}
+function setView(a, b) {
+  const [s, e] = range(CLIPS[cur]);
+  let w = Math.max(MIN_VIEW, b - a);
+  if (w >= e - s - 0.01) { view = null; } else {
+    a = Math.max(s, Math.min(a, e - w)); view = [a, a + w];
+  }
+  const z = view ? (e - s) / (view[1] - view[0]) : 1;
+  $("tlzoom").textContent = view ? `${z < 10 ? z.toFixed(1) : Math.round(z)}× · showing ${Math.round(view[1] - view[0])}s of ${Math.round(e - s)}s` : `whole clip (${Math.round(e - s)}s)`;
+  drawTimeline();
+}
+function zoomBy(f, around) {
+  const [a, b] = viewRange(), t = around ?? (vid.currentTime >= a && vid.currentTime <= b ? vid.currentTime : (a + b) / 2);
+  setView(t - (t - a) * f, t + (b - t) * f);
+}
+tl.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const [a, b] = viewRange(), w = b - a;
+  const side = ev.shiftKey ? ev.deltaY : ev.deltaX;
+  if (Math.abs(side) > Math.abs(ev.shiftKey ? 0 : ev.deltaY)) { const d = side / tl.clientWidth * w; setView(a + d, b + d); return; }
+  zoomBy(Math.exp(ev.deltaY * 0.0015), tlTime(ev.offsetX));
+}, { passive: false });
+const tlTime = x => { const [s, e] = viewRange(); return s + Math.max(0, Math.min(1, x / tl.clientWidth)) * (e - s); };
+const tlX = t => { const [s, e] = viewRange(); return (t - s) / (e - s) * tl.clientWidth; };
+function setCuts(c, cuts) {
+  const merged = [];
+  cuts.filter(([a, b]) => b - a >= 0.05).sort((x, y) => x[0] - y[0]).forEach(([x, y]) => {
+    const last = merged[merged.length - 1];
+    if (last && x <= last[1] + 0.01) last[1] = Math.max(last[1], y); else merged.push([x, y]);
+  });
+  votes[c.id] = { ...v(c), cuts: merged.map(([a, b]) => [Math.round(a * 100) / 100, Math.round(b * 100) / 100]) };
+}
+function drawTimeline() {
+  const c = CLIPS[cur], [s, e] = viewRange(), dpr = devicePixelRatio || 1;
+  const w = tl.clientWidth, h = tl.clientHeight;
+  tlc.width = w * dpr; tlc.height = h * dpr;
+  const g = tlc.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  g.fillStyle = css("--speech");                             // speech, as a band along the bottom
+  (c.words || []).forEach(([, a, b]) => { if (b > s && a < e) g.fillRect(tlX(a), h - 6, Math.max(1, tlX(b) - tlX(a)), 6); });
+  const m = c.mix;                                           // loudness of mic + game, one bar per pixel
+  g.fillStyle = css("--wave");
+  if (m) for (let x = 0; x < w; x++) {
+    const i0 = Math.floor((tlTime(x) - m.t0) / m.step), i1 = Math.max(i0 + 1, Math.floor((tlTime(x + 1) - m.t0) / m.step));
+    let db = -90; for (let i = i0; i < i1; i++) if (m.db[i] > db) db = m.db[i];
+    const bar = Math.max(0, Math.min(1, (db + 60) / 50)) * (h - 14);
+    g.fillRect(x, (h - 6) / 2 - bar / 2, 1, Math.max(1, bar));
+  }
+  const shade = (a, b, col, alpha) => { g.globalAlpha = alpha; g.fillStyle = col; g.fillRect(tlX(a), 0, tlX(b) - tlX(a), h); g.globalAlpha = 1; };
+  cutsOf(c).forEach(([a, b]) => {
+    shade(a, b, css("--no"), 0.28);
+    g.fillStyle = css("--no"); g.fillRect(tlX(a) - 1, 0, 2, h); g.fillRect(tlX(b) - 1, 0, 2, h);
+  });
+  if (drag && drag.mode === "new" && drag.moved) shade(Math.min(drag.t0, drag.t1), Math.max(drag.t0, drag.t1), css("--no"), 0.4);
+}
+function hitTest(x) {
+  const c = CLIPS[cur], cuts = cutsOf(c);
+  for (let i = 0; i < cuts.length; i++) {
+    if (Math.abs(tlX(cuts[i][0]) - x) <= 6) return { mode: "edge", i, side: 0 };
+    if (Math.abs(tlX(cuts[i][1]) - x) <= 6) return { mode: "edge", i, side: 1 };
+  }
+  const t = tlTime(x), i = cuts.findIndex(([a, b]) => t > a && t < b);
+  return i >= 0 ? { mode: "incut", i } : { mode: "new" };
+}
+tl.onpointermove = ev => {
+  const x = ev.offsetX;
+  if (!drag) { const h = hitTest(x).mode; tl.classList.toggle("edge", h === "edge"); tl.classList.toggle("incut", h === "incut"); return; }
+  if (Math.abs(x - drag.x0) > 3) drag.moved = true;
+  const c = CLIPS[cur], t = tlTime(x);
+  if (drag.mode === "new") drag.t1 = t;
+  else if (drag.mode === "edge") { const cuts = cutsOf(c).map(p => [...p]); cuts[drag.i][drag.side] = t; votes[c.id] = { ...v(c), cuts }; }
+  drawTimeline();
+};
+tl.onpointerdown = ev => { tl.setPointerCapture(ev.pointerId); const t = tlTime(ev.offsetX); drag = { ...hitTest(ev.offsetX), x0: ev.offsetX, t0: t, t1: t, moved: false }; };
+tl.onpointerup = ev => {
+  if (!drag) return;
+  const c = CLIPS[cur], [s, e] = range(c), d = drag; drag = null;
+  let around = null;
+  if (d.mode === "new" && d.moved) { const a = Math.min(d.t0, d.t1), b = Math.max(d.t0, d.t1); setCuts(c, [...cutsOf(c), [a, b]]); around = [a, b]; }
+  else if (d.mode === "edge") { const cut = [...cutsOf(c)[d.i]].sort((x, y) => x - y); const cuts = cutsOf(c).map(p => [...p].sort((x, y) => x - y)); setCuts(c, cuts); around = cut; }
+  else if (d.mode === "incut" && !d.moved) { setCuts(c, cutsOf(c).filter((_, i) => i !== d.i)); }
+  else if (!d.moved) { vid.currentTime = d.t0; stopAt = e; vid.play().catch(() => {}); return; }
+  save(); show(cur, false);
+  if (around) { vid.currentTime = Math.max(s, around[0] - 2); stopAt = e; vid.play().catch(() => {}); }   // hear the join, then keep going
+};
+function togglePlay() {
+  const [s, e] = range(CLIPS[cur]);
+  if (!vid.paused) { vid.pause(); return; }
+  if (vid.currentTime < s || vid.currentTime >= e - 0.05) vid.currentTime = s;
+  stopAt = e; vid.play().catch(() => {});
+}
+$("tlplay").onclick = togglePlay;
+$("bzoomin").onclick = () => zoomBy(0.5); $("bzoomout").onclick = () => zoomBy(2); $("bzoomfit").onclick = () => setView(-Infinity, Infinity);
+vid.addEventListener("play", () => $("tlplay").textContent = "❚❚");
+vid.addEventListener("pause", () => $("tlplay").textContent = "▶");
+addEventListener("resize", () => CLIPS.length && drawTimeline());
+
+$("bcapedit").onclick = () => {
+  editing = !editing; anchor = null;
+  $("bcapedit").textContent = editing ? "Done fixing" : "Fix caption words";
+  $("bcapedit").classList.toggle("on", editing);
+  $("cwords").classList.toggle("editing", editing);
+  $("cwords").dataset.tip = editing ? WORDS_TIP_FIX : WORDS_TIP_CUT;
+  drawWords();
+};
+$("bclearcuts").onclick =() => { const c = CLIPS[cur]; votes[c.id] = { ...v(c), cuts: [] }; anchor = null; save(); show(cur, false); };
+function show(n, autoplay = true) {
+  const moved = n !== cur;
+  if (moved) anchor = null;
+  cur = Math.max(0, Math.min(CLIPS.length - 1, n));
+  if (moved || !document.getElementById("tlzoom").textContent) setView(-Infinity, Infinity);   // new clip: whole clip
+  else if (view) setView(view[0], view[1]);          // in/out nudges: keep the zoom inside the new range
+  const c = CLIPS[cur], [s, e] = range(c);
+  $("clipbox").dataset.v = v(c).vote || "";
+  $("cid").textContent = c.id;$("ctime").textContent = `${fmt(s)} → ${fmt(e)}`;
+  $("clen").textContent = cutsOf(c).length ? `${Math.round(keptLength(c))}s after cuts` : `${Math.round(e - s)}s`;
+  $("ctitle").textContent = c.title || "(untitled)"; $("csummary").textContent = c.summary || "";
+  $("cwhy").textContent = c.why ? `Why it might work: ${c.why}` : "";
+  drawShape(c);
+  $("csig").replaceChildren(...(c.signals || []).map(x => { const el = document.createElement("span"); el.textContent = x; return el; }));
+  drawWords();
+  $("cnote").value = v(c).note || "";
+  $("chook").value = v(c).hook || "";
+  drawTags();
+  ["yes", "no", "maybe"].forEach(k => $("b" + k).classList.toggle("on", v(c).vote === k));
+  drawList();
+  if (autoplay) playClip();
+}
+function drawShape(c) {
+  const box = $("cshape"); box.innerHTML = "";
+  const row = (label, el) => { const b = document.createElement("b"); b.textContent = label; box.append(b, el); };
+  [["Setup", c.setup], ["Payoff", c.payoff]].forEach(([label, text]) => {
+    if (!text) return; const d = document.createElement("div"); d.textContent = text; row(label, d);
+  });
+}
+function vote(k) {
+  const c = CLIPS[cur];
+  votes[c.id] = { ...v(c), vote: v(c).vote === k ? undefined : k };
+  save(); counts();
+  const next = CLIPS.findIndex((x, i) => i > cur && !v(x).vote);
+  show(next >= 0 ? next : cur, next >= 0);
+}
+function nudge(which, d) {
+  const c = CLIPS[cur], key = which === "in" ? "din" : "dout";
+  votes[c.id] = { ...v(c), [key]: Math.round(((v(c)[key] || 0) + d) * 10) / 10 };
+  save(); show(cur, false);
+  const [s, e] = range(c);
+  if (which === "in") { vid.currentTime = s; stopAt = e; vid.play().catch(() => {}); }
+  else { vid.currentTime = Math.max(s, e - 3); stopAt = e; vid.play().catch(() => {}); }
+}
+function counts() {
+  const n = k => CLIPS.filter(c => v(c).vote === k).length;
+  $("nyes").textContent = n("yes"); $("nmaybe").textContent = n("maybe");
+  $("nno").textContent = n("no"); $("nleft").textContent = CLIPS.filter(c => !v(c).vote).length;
+  $("nclips").textContent = CLIPS.length;
+}
+/* ---------- "use for" tags ---------- */
+let TAGS = [], tagFilter = null;
+function drawTags() {
+  const c = CLIPS[cur], mine = v(c).tags || [];
+  $("tagchips").innerHTML = "";
+  TAGS.forEach(t => {
+    const b = document.createElement("button"); b.className = "tag" + (mine.includes(t) ? " on" : ""); b.textContent = t;
+    b.onclick = () => {
+      const cur_tags = v(c).tags || [];
+      votes[c.id] = { ...v(c), tags: cur_tags.includes(t) ? cur_tags.filter(x => x !== t) : [...cur_tags, t] };
+      save(); drawTags(); drawList(); counts();
+    };
+    $("tagchips").appendChild(b);
+  });
+  $("tagfilters").innerHTML = "";
+  [null, ...TAGS].forEach(t => {
+    const b = document.createElement("button"); b.textContent = t === null ? "Any use" : t;
+    b.className = tagFilter === t ? "on" : ""; b.onclick = () => { tagFilter = t; drawTags(); drawList(); };
+    $("tagfilters").appendChild(b);
+  });
+}
+$("addtag").onclick = async () => {
+  const t = (prompt("New tag (e.g. a video or post idea):") || "").trim();
+  if (!t || TAGS.includes(t)) return;
+  TAGS.push(t);
+  try { await fetch("/api/tags", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(TAGS) }); } catch (e) {}
+  const c = CLIPS[cur]; votes[c.id] = { ...v(c), tags: [...(v(c).tags || []), t] }; save(); drawTags(); drawList();
+};
+
+function drawList() {
+  $("list").innerHTML = "";
+  CLIPS.forEach((c, i) => {
+    const vt = v(c).vote;
+    if (filter === "todo" ? vt : filter !== "all" && vt !== filter) return;
+    if (tagFilter && !(v(c).tags || []).includes(tagFilter)) return;
+    const r = document.createElement("div");
+    r.className = `row${i === cur ? " current" : ""}${vt ? " v-" + vt : ""}`;
+    r.innerHTML = `<span class="dot"></span><span class="rid"></span><span class="t">${fmt(c.start)}</span><span class="ttl"></span><span class="rtags"></span>`;
+    r.querySelector(".rid").textContent = c.id;
+    r.querySelector(".rtags").textContent = (v(c).tags || []).map(t => t.split(" ")[0]).join(" · ") + (cutsOf(c).length ? ` ✂${cutsOf(c).length}` : "");
+    r.querySelector(".ttl").textContent = c.title || c.id;
+    r.onclick = () => show(i);
+    $("list").appendChild(r);
+    if (i === cur) r.scrollIntoView({ block: "nearest" });
+  });
+}
+$("byes").onclick = () => vote("yes"); $("bno").onclick = () => vote("no"); $("bmaybe").onclick = () => vote("maybe");
+$("bprev").onclick = () => show(cur - 1); $("bnext").onclick = () => show(cur + 1); $("breplay").onclick = playClip;
+$("breset").onclick = () => { const c = CLIPS[cur]; votes[c.id] = { ...v(c), din: 0, dout: 0 }; save(); show(cur); };
+document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { const [w, d] = b.dataset.n.split(":"); nudge(w, +d); });
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b)); drawList();
+});
+$("chook").oninput = () => { const c = CLIPS[cur]; votes[c.id] = { ...v(c), hook: $("chook").value }; save(); };
+$("cnote").oninput =() => { const c = CLIPS[cur]; votes[c.id] = { ...v(c), note: $("cnote").value }; save(); };
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName) || !CLIPS.length || e.ctrlKey || e.metaKey) return;
+  if (e.key === "Escape" && anchor !== null) { anchor = null; drawWords(); return; }
+  if (e.altKey && e.key === "ArrowLeft") { if ($("dayprev").href) location.href = $("dayprev").href; return; }
+  if (e.altKey && e.key === "ArrowRight") { if ($("daynext").href) location.href = $("daynext").href; return; }
+  const k = e.key.toLowerCase();
+  if (k === "y") vote("yes"); else if (k === "n") vote("no"); else if (k === "m") vote("maybe");
+  else if (k === "r") playClip();
+  else if (e.key === "ArrowRight") show(cur + 1); else if (e.key === "ArrowLeft") show(cur - 1);
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+  else return;
+  e.preventDefault();
+});
+// tooltips: an element's title becomes a styled tip after a short hover (the title moves to data-tip so the browser's own doesn't show too)
+(() => {
+  const tip = $("tip"); let tt = null, on = null;
+  const hide = () => { clearTimeout(tt); tt = null; on = null; tip.hidden = true; };
+  document.addEventListener("mouseover", e => {
+    const el = e.target.closest("[title], [data-tip]");
+    if (el === on) return;
+    hide(); if (!el) return;
+    if (el.hasAttribute("title")) { if (el.title) el.dataset.tip = el.title; el.removeAttribute("title"); }
+    if (!el.dataset.tip) return;
+    on = el;
+    tt = setTimeout(() => {
+      tip.textContent = el.dataset.tip; tip.hidden = false;
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      const x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2));
+      const y = r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6;
+      Object.assign(tip.style, { left: x + "px", top: y + "px" });
+    }, 450);
+  });
+  ["mousedown", "scroll", "keydown"].forEach(ev => addEventListener(ev, hide, true));
+})();
+$("cwords").dataset.tip = WORDS_TIP_CUT;
+(async () => {
+  let server = null, local = null;
+  try { const r = await fetch("votes.json", { cache: "no-store" }); if (r.ok) server = await r.json(); } catch (e) {}
+  try { local = JSON.parse(localStorage.getItem("clips:" + SET) || "null"); } catch (e) {}
+  // Use whichever copy is newer: the browser copy wins if the server was down while you worked.
+  votes = (local && (!server || (local.t || 0) > (server.t || 0)) ? local.votes : server && server.votes) || {};
+  if (local && server && (local.t || 0) > (server.t || 0)) save();       // put the newer browser copy back on disk
+  try { TAGS = await (await fetch("/api/tags", { cache: "no-store" })).json(); } catch (e) { TAGS = []; }
+  try {
+    // Arrows: previous/next recording in name order.
+    const sets = await (await fetch("/api/recordings", { cache: "no-store" })).json();
+    const i = sets.findIndex(s => s.name === SET);
+    [["dayprev", sets[i - 1]], ["daynext", sets[i + 1]]].forEach(([id, s]) => {
+      const a = $(id); if (s) { a.href = `/clips/${s.name}/review.html`; a.title = s.title; } else a.classList.add("off");
+    });
+  } catch (e) { $("dayprev").classList.add("off"); $("daynext").classList.add("off"); }
+  counts();
+  if (!CLIPS.length) {
+    document.querySelector("main").innerHTML = `<section class="panel clipbox"><p class="summary">No clips were found in this recording.</p></section>`;
+    return;
+  }
+  const params = new URLSearchParams(location.search);   // ?clip=C5 opens that clip
+  const wanted = CLIPS.findIndex(c => c.id === params.get("clip"));
+  const first = CLIPS.findIndex(c => !v(c).vote);
+  show(wanted >= 0 ? wanted : first >= 0 ? first : 0, wanted >= 0);
+})();
+</script>
+</body>
+</html>
