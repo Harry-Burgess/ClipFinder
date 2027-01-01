@@ -85,6 +85,15 @@ pip install -r requirements-gpu.txt
 
 If the GPU can't be used, Clip Finder says why and uses the CPU.
 
+## Tests
+
+```
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+They use temporary folders and ignore your `.env`.
+
 ## Good to know
 
 - The built-in reaction words are English. For another language set `CLIPFINDER_LANGUAGE` and add your own
