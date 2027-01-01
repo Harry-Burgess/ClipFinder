@@ -9,6 +9,14 @@ makes the finished clips.
    add tags and a title. Everything saves as you go.
 3. **Export.** Vertical 1080x1920 clips with captions and your title, or plain cuts of the original.
 
+![The review page: the clip playing, its cuts on the timeline, and the words being said](docs/review.png)
+
+Finished vertical clips, with the camera on top, and the title and captions added by the export:
+
+![Three exported vertical clips](docs/exports.png)
+
+*The game, streamer and footage in these screenshots were made up for this README.*
+
 It runs on your own computer. Nothing is uploaded unless you turn on the AI step, which sends the transcript (not the
 video) to the AI you choose.
 
